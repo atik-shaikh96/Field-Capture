@@ -1,50 +1,70 @@
-# Welcome to your Expo app 👋
+# Field Inspection App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A robust, offline-first solution for field agents to capture and label photo evidence in remote locations.
 
-## Get started
+## 📋 Quick Specs
+- **Framework:** Expo SDK 54 (React Native)
+- **Language:** TypeScript
+- **Storage:** `expo-sqlite` (Relational database for high-performance offline data)
+- **Data Integrity:** Timestamps are locked at the **exact moment of capture** to ensure evidence accuracy.
 
-1. Install dependencies
+## 🚀 How to Run
+1. **Install:** `npm install`
+2. **Start:** `npx expo start`
+3. **View:** Scan the QR code with the **Expo Go** app on your mobile device.
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+## 🏗 System Architecture
 
-   ```bash
-   npx expo start
-   ```
+### High-Level Design (HLD)
+The app uses a **Unidirectional Data Flow**. Actions from the UI (like taking a photo) are processed by a logic layer, persisted in a local database, and then reflected back in the UI list. This ensures the app remains predictable and data is never lost.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+### Architecture Diagram
+```text
+┌──────────────────────────┐      ┌──────────────────────────┐
+│      User Interface      │      │      Business Logic      │
+│ (Camera, List, & Modal)  │ ───> │   (Custom React Hook)    │
+└───────────▲──────────────┘      └────────────┬─────────────┘
+            │                                  │
+    [Reactive Updates]                 [Database Commands]
+            │                                  │
+┌───────────┴──────────────┐      ┌────────────▼─────────────┐
+│    Display Components    │      │    SQLite Persistence    │
+│  (Memoized for Speed)    │ <─── │  (Offline Data Service)  │
+└──────────────────────────┘      └──────────────────────────┘
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### Low-Level Design (LLD)
+- **`DBService`**: A dedicated service that handles all database communication asynchronously, ensuring the app never "freezes" during saves.
+- **`useFieldCapture`**: A custom hook that acts as the "brain," managing the photo list state and coordinating between the camera and the database.
+- **`PhotoItem`**: A high-performance component optimized with `React.memo` to ensure smooth 60FPS scrolling even with hundreds of photos.
+- **`LabelModal`**: A controlled UI element that enforces business rules (e.g., "Label is required").
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## 🛠 Key Technical Decisions
+- **Modular Structure:** Code is organized into `services`, `hooks`, and `components`. This makes the app **scalable**—adding new features (like GPS or Sync) won't require rewriting existing code.
+- **Battery Optimization:** The camera hardware is unmounted when not in use. This prevents device overheating and extends battery life for agents working 8+ hour shifts.
+- **Path Aliasing:** Used `@/` aliases for cleaner imports and better maintainability as the project grows.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+---
 
-## Join the community
+## 🔮 Future Roadmap
 
-Join our community of developers creating universal apps.
+### 1. Security & Authentication
+- **Biometric Login:** FaceID/Fingerprint access for field security.
+- **Secure Storage:** Encrypting sensitive session data on the device.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### 2. Advanced Offline Sync
+- **Upload Queue:** A background system to "retry" uploads automatically once the agent reaches an area with internet.
+- **Delta Syncing:** Only uploading new or changed data to save mobile data usage.
+
+### 3. Scalability & Performance
+- **Camera Lifecycle Optimization:** Automatically unmounting the camera hardware immediately after capture to save battery and reduce device heat while the user is labeling the photo.
+- **Image Compression:** Automatically shrinking high-res photos to save device storage space.
+- **Permanent Persistence:** Moving photos from temporary cache to a permanent folder to prevent OS-level cleanup.
+
+### 4. Field Intelligence
+- **GPS Metadata:** Automatically tagging photos with precise location coordinates.
+- **Offline Mapping:** Allowing agents to see their inspection points on a map without a data connection.
